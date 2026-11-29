@@ -39,6 +39,31 @@ public class DbPalabras extends DbHelper{
         return id;
     }
 
+    // Inserta la palabra junto con la ubicacion GPS donde se registro (puede ser null)
+    public long insertarPalabras(String palabra, String definicion, Double latitud, Double longitud){
+        long id = 0;
+        try {
+            DbHelper dbHelper = new DbHelper(context);
+            SQLiteDatabase db = dbHelper.getWritableDatabase();
+
+            ContentValues values = new ContentValues();
+            values.put("palabra", palabra);
+            values.put("definicion", definicion);
+            if (latitud != null && longitud != null) {
+                values.put("latitud", latitud);
+                values.put("longitud", longitud);
+            } else {
+                values.putNull("latitud");
+                values.putNull("longitud");
+            }
+
+            id = db.insert(TABLE_PALABRAS, null, values);
+        }catch (Exception ex){
+            ex.toString();
+        }
+        return id;
+    }
+
     public ArrayList<Palabras> mostrarPalabras(){
 
         DbHelper dbHelper = new DbHelper(context);
@@ -80,6 +105,11 @@ public class DbPalabras extends DbHelper{
             palabra.setId(cursorPalabras.getInt(0));
             palabra.setPalabra(cursorPalabras.getString(1));
             palabra.setDefinicion(cursorPalabras.getString(2));
+            // Columnas 3 y 4: latitud y longitud (pueden venir vacias)
+            if (!cursorPalabras.isNull(3) && !cursorPalabras.isNull(4)) {
+                palabra.setLatitud(cursorPalabras.getDouble(3));
+                palabra.setLongitud(cursorPalabras.getDouble(4));
+            }
         }
 
         cursorPalabras.close();
@@ -94,9 +124,12 @@ public class DbPalabras extends DbHelper{
         SQLiteDatabase db = dbHelper.getWritableDatabase();
 
         try {
-            //Esta funcion va a insertar el registro a nuestra tabla, y nos va a regresar la id
-            db.execSQL("UPDATE " + TABLE_PALABRAS + " SET palabra = '"+palabra+"', definicion = '"+definicion+"' WHERE id = '"+id+"' ");
-            correcto = true;
+            // Se usan ContentValues y "id=?" para que textos con apostrofo (') no rompan la consulta
+            ContentValues values = new ContentValues();
+            values.put("palabra", palabra);
+            values.put("definicion", definicion);
+            String[] args = {String.valueOf(id)};
+            correcto = db.update(TABLE_PALABRAS, values, "id=?", args) > 0;
         }catch (Exception ex){
             ex.toString();
             correcto = false;
@@ -113,9 +146,9 @@ public class DbPalabras extends DbHelper{
         SQLiteDatabase db = dbHelper.getWritableDatabase();
 
         try {
-            //Esta funcion va a insertar el registro a nuestra tabla, y nos va a regresar la id
-            db.execSQL("DELETE FROM " + TABLE_PALABRAS + " WHERE id = '"+ id +"' ");
-            correcto = true;
+            // Igual que en el proyecto Database: delete con "id=?" y arreglo de argumentos
+            String[] args = {String.valueOf(id)};
+            correcto = db.delete(TABLE_PALABRAS, "id=?", args) > 0;
         }catch (Exception ex){
             ex.toString();
             correcto = false;

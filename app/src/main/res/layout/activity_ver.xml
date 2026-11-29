@@ -67,4 +67,22 @@
         android:text="@string/btn_Borrar"
         android:textSize="24sp" />
 
+    <TextView
+        android:id="@+id/txtUbicacion"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:text="@string/ubicacion_sin_registro"
+        android:textSize="18sp"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/btnMapa"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:text="@string/btn_Mapa"
+        android:textSize="24sp"
+        android:visibility="gone" />
+
 </LinearLayout>

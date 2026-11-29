@@ -35,16 +35,15 @@ public class editarActivity extends AppCompatActivity {
         btnEditar.setVisibility(View.INVISIBLE);
         btnBorrar.setVisibility(View.INVISIBLE);
 
-        if (savedInstanceState == null){
-            Bundle extras = getIntent().getExtras();
-            if (extras == null){
-                id = Integer.parseInt(null);
-            }else {
-                id = extras.getInt("ID");
-            }
-        } else {
-            id = (int) savedInstanceState.getSerializable("ID");
+        // El id siempre viene en el Intent que abrio esta pantalla.
+        // Asi tambien funciona cuando Android recrea la pantalla (al girar el celular o al cambiar a modo oscuro)
+        Bundle extras = getIntent().getExtras();
+        if (extras == null || !extras.containsKey("ID")){
+            Toast.makeText(this, "No se encontró la palabra", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
         }
+        id = extras.getInt("ID");
 
         DbPalabras dbPalabras = new DbPalabras( editarActivity.this);
         palabra = dbPalabras.verPalabras(id);
@@ -57,25 +56,33 @@ public class editarActivity extends AppCompatActivity {
         btnGuarda.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                if (!txtPalabra.getText().toString().equals("") && !txtPalabra.getText().toString().equals("")){
-                    correcto = dbPalabras.editarPalabras(id, txtPalabra.getText().toString(), txtDefinicion.getText().toString());
-                    
+                String textoPalabra = txtPalabra.getText().toString().trim();
+                String textoDefinicion = txtDefinicion.getText().toString().trim();
+
+                if (textoPalabra.isEmpty()) {
+                    txtPalabra.setError("La palabra es obligatoria");
+                }
+                if (textoDefinicion.isEmpty()) {
+                    txtDefinicion.setError("La definición es obligatoria");
+                }
+
+                if (!textoPalabra.isEmpty() && !textoDefinicion.isEmpty()){
+                    correcto = dbPalabras.editarPalabras(id, textoPalabra, textoDefinicion);
+
                     if (correcto){
-                        Toast.makeText(editarActivity.this, "REGISTRO MODIFICADO", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(editarActivity.this, "Palabra modificada", Toast.LENGTH_SHORT).show();
                         verRegistro();
                     }else {
-                        Toast.makeText(editarActivity.this, "ERROR AL MODIFICAR REGISTRO", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(editarActivity.this, "Error al modificar la palabra", Toast.LENGTH_SHORT).show();
                     }
                 }else {
-                    Toast.makeText(editarActivity.this, "DEBE LLENAR LOS CAMPOS OBLIGATORIOS", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(editarActivity.this, "Debes llenar los campos obligatorios", Toast.LENGTH_SHORT).show();
                 }
             }
         });
     }
 
     private void verRegistro(){
-        Intent intent = new Intent(this, VerActivity.class);
-        intent.putExtra("ID",id);
-        startActivity(intent);
+        finish();
     }
 }

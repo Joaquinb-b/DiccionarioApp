@@ -2,6 +2,10 @@ package com.example.myapplication;
 
 import android.content.Intent;
 import android.database.sqlite.SQLiteDatabase;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.os.Bundle;
 import android.view.Menu;
@@ -13,6 +17,7 @@ import android.widget.SearchView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -24,13 +29,22 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.util.ArrayList;
 
-public class MainActivity extends AppCompatActivity implements SearchView.OnQueryTextListener {
+public class MainActivity extends AppCompatActivity implements SearchView.OnQueryTextListener, SensorEventListener {
 
     SearchView txtBuscar;
     FloatingActionButton fabAgregar;
     RecyclerView listaPalabras;
     ArrayList<Palabras> listaArrayPalabras;
     listaPalabrasAdapter adapter;
+
+    // Sensor de luz: con poca luz la app cambia a modo oscuro y con buena luz a modo claro
+    SensorManager sensorManager;
+    Sensor sensorLuz;
+    // Dos umbrales distintos (histeresis) para que la pantalla no parpadee cuando la luz esta en el limite
+    private static final float LUX_MODO_OSCURO = 15f;  // menos de 15 lux: cuarto oscuro o de noche
+    private static final float LUX_MODO_CLARO = 40f;   // mas de 40 lux: cuarto iluminado o exterior
+    private static final long TIEMPO_ENTRE_CAMBIOS = 2000; // ms minimos entre un cambio de modo y otro
+    private static long ultimoCambio = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,6 +71,66 @@ public class MainActivity extends AppCompatActivity implements SearchView.OnQuer
         });
 
         txtBuscar.setOnQueryTextListener(this);
+
+        sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
+        sensorLuz = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
+        if (sensorLuz == null) {
+            Toast.makeText(this, "Este dispositivo no tiene sensor de luz", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        cargarLista();
+        if (sensorLuz != null) {
+            sensorManager.registerListener(this, sensorLuz, SensorManager.SENSOR_DELAY_NORMAL);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // Se deja de escuchar el sensor cuando la pantalla no esta visible
+        sensorManager.unregisterListener(this);
+    }
+
+    @Override
+    public void onSensorChanged(SensorEvent event) {
+        // El sensor de luz regresa un solo valor: la iluminacion en lux
+        float lux = event.values[0];
+
+        int modoActual = AppCompatDelegate.getDefaultNightMode();
+        int modoNuevo = modoActual;
+
+        if (lux < LUX_MODO_OSCURO) {
+            modoNuevo = AppCompatDelegate.MODE_NIGHT_YES;
+        } else if (lux > LUX_MODO_CLARO) {
+            modoNuevo = AppCompatDelegate.MODE_NIGHT_NO;
+        }
+        // Entre 15 y 40 lux se conserva el modo que ya estaba
+
+        long ahora = System.currentTimeMillis();
+        if (modoNuevo != modoActual && ahora - ultimoCambio > TIEMPO_ENTRE_CAMBIOS) {
+            ultimoCambio = ahora;
+            AppCompatDelegate.setDefaultNightMode(modoNuevo);
+        }
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {
+    }
+
+    // Vuelve a leer las palabras de la base (despues de agregar, editar o borrar) y conserva la busqueda
+    private void cargarLista(){
+        DbPalabras dbPalabras = new DbPalabras(MainActivity.this);
+        adapter = new listaPalabrasAdapter(dbPalabras.mostrarPalabras());
+        listaPalabras.setAdapter(adapter);
+
+        String busqueda = txtBuscar.getQuery().toString();
+        if (!busqueda.isEmpty()) {
+            adapter.filtrado(busqueda);
+        }
     }
 
     public boolean onCreateOptionsMenu(Menu menu){

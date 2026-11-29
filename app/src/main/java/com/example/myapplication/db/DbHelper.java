@@ -8,7 +8,7 @@ import androidx.annotation.Nullable;
 
 public class DbHelper extends SQLiteOpenHelper {
 
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2;
     private static final String DATABASE_NOMBRE = "Diccionario.db";
     public static final String TABLE_PALABRAS = "t_palabras";
 
@@ -22,7 +22,9 @@ public class DbHelper extends SQLiteOpenHelper {
         SQLiteDatabase.execSQL("CREATE TABLE " + TABLE_PALABRAS + "(" +
                 "id INTEGER PRIMARY KEY AUTOINCREMENT," +
                 "palabra TEXT NOT NULL," +
-                "definicion TEXT NOT NULL)");
+                "definicion TEXT NOT NULL," +
+                "latitud REAL," +
+                "longitud REAL)");
     }
 
 
@@ -31,8 +33,5 @@ public class DbHelper extends SQLiteOpenHelper {
     public void onUpgrade(SQLiteDatabase SQLiteDatabase, int oldVersion, int newVersion) {
         SQLiteDatabase.execSQL("DROP TABLE " + TABLE_PALABRAS);
         onCreate(SQLiteDatabase);
-
-
-
     }
 }

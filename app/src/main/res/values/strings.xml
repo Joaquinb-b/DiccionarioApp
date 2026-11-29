@@ -1,9 +1,14 @@
 <resources>
     <string name="app_name">Mi Diccionario</string>
     <string name="hint_palabra">Palabra:</string>
-    <string name="hint_definicion">Definicion:</string>
+    <string name="hint_definicion">Definición:</string>
     <string name="btn_Guardar">Guardar</string>
     <string name="btn_Editar">Editar</string>
     <string name="btn_Borrar">Borrar</string>
     <string name="Menu_Nuevo">Nuevo Registro</string>
+    <string name="lbl_ubicacion">Ubicación:</string>
+    <string name="ubicacion_buscando">Buscando ubicación GPS…</string>
+    <string name="ubicacion_sin_permiso">Sin permiso de ubicación</string>
+    <string name="ubicacion_sin_registro">Sin ubicación registrada</string>
+    <string name="btn_Mapa">Ver en mapa</string>
 </resources>
